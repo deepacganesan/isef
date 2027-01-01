@@ -1,14 +1,16 @@
 """STEP 1: choose the people.   annotation.json -> output/1_people.csv
 
-Ages 62-78. AD = Alzheimer's without vascular dementia. MCI = amnestic MCI.
-Healthy controls are matched: as many of each age as there are AD recordings of that age.
+If PEOPLE_FILE is set in settings.py, those exact people are used and nothing is picked.
+Otherwise: ages 62-78. AD = Alzheimer's without vascular dementia. MCI = amnestic MCI.
+Healthy controls are matched: as many of each age as there are AD recordings of that age. Where an age
+has more controls than that, they are drawn at random, so this is NOT the same as an existing list.
 """
 import csv
 import json
 
 import numpy as np
 
-from settings import DATA, LIMIT, MAX_AGE, MIN_AGE, OUT, SEED
+from settings import DATA, LIMIT, MAX_AGE, MIN_AGE, OUT, PEOPLE_FILE, SEED
 
 
 def group_of(tags):
@@ -21,12 +23,23 @@ def group_of(tags):
     return None                                 # Parkinson's, vascular dementia, ...
 
 
-def main():
-    files = list(DATA.rglob("annotation.json"))
-    if not files:
-        raise SystemExit(f"No annotation.json inside {DATA}. Check DATA in settings.py.")
+def from_file(data):
+    """Exactly the people listed in PEOPLE_FILE."""
+    with open(PEOPLE_FILE, newline="", encoding="utf-8-sig") as f:
+        wanted = [r["serial"].strip().zfill(5) for r in csv.DictReader(f) if r["serial"].strip()]
+    info = {d["serial"]: d for d in data}
+    unknown = [s for s in wanted if s not in info]
+    no_group = [s for s in wanted if s in info and not group_of(info[s]["symptom"])]
+    if unknown or no_group or len(set(wanted)) < len(wanted):
+        raise SystemExit(f"Problem in {PEOPLE_FILE}: not in annotation.json {unknown}, "
+                         f"not healthy/MCI/AD {no_group}, listed twice {len(wanted) - len(set(wanted))}")
+    return [(s, group_of(info[s]["symptom"]), info[s]["age"]) for s in wanted]
+
+
+def pick(data):
+    """Choose people by the research plan's rules."""
     rows = []
-    for d in json.loads(files[0].read_text(encoding="utf-8"))["data"]:
+    for d in data:
         group = group_of(d["symptom"])
         if group and MIN_AGE <= d["age"] <= MAX_AGE:
             rows.append((d["serial"], group, d["age"]))
@@ -37,6 +50,15 @@ def main():
         healthy = [r for r in rows if r[1] == "HC" and r[2] == age]
         n_ad = sum(r[1] == "AD" and r[2] == age for r in rows)
         people += [healthy[i] for i in sorted(rng.permutation(len(healthy))[:n_ad])]
+    return people
+
+
+def main():
+    files = list(DATA.rglob("annotation.json"))
+    if not files:
+        raise SystemExit(f"No annotation.json inside {DATA}. Check DATA in settings.py.")
+    data = json.loads(files[0].read_text(encoding="utf-8"))["data"]
+    people = from_file(data) if PEOPLE_FILE else pick(data)
 
     have = {p.stem for p in DATA.rglob("*.edf")}
     missing = [r for r in people if r[0] not in have]

@@ -5,6 +5,8 @@ DATA = Path(r"C:\path\to\caueeg-dataset")   # the unzipped folder holding annota
 OUT = Path("output")                        # every step writes its results in here
 
 # Step 1: who to use
+PEOPLE_FILE = None          # your chosen list, e.g. Path("people.csv"): a CSV with a "serial" column.
+                            # The ages and groups come from annotation.json. None = pick by the rules below
 MIN_AGE, MAX_AGE = 62, 78
 LIMIT = None                # e.g. 5 = only 5 people per group, for a quick first try
 

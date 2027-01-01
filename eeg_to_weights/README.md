@@ -2,8 +2,9 @@
 
 1. `pip install mne scikit-learn joblib`
 2. Open `settings.py` and set `DATA` to your unzipped `caueeg-dataset` folder.
-3. Set `LIMIT = 5` for a first try, then `LIMIT = None` for everyone.
-4. Run the steps in order from this folder, or `python run_all.py` for all of them.
+3. If you already have your list of people, set `PEOPLE_FILE` to it (a CSV with a `serial` column). Otherwise step 1 draws the matched controls at random, which will not reproduce an existing list.
+4. Set `LIMIT = 5` for a first try, then `LIMIT = None` for everyone.
+5. Run the steps in order from this folder, or `python run_all.py` for all of them.
 
 | File | Does | Writes to `output/` |
 |---|---|---|
