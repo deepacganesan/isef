@@ -1,0 +1,3 @@
+# results are derived from patient data, keep them out of git
+output/
+annotation.json
